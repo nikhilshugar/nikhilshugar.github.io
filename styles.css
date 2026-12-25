@@ -1075,7 +1075,7 @@ h1 {
 @media (max-width: 1080px) {
   .project,
   .project-wide { grid-column: span 3; }
-  .project:last-child { grid-column: 1 / -1; }
+  .project:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 @media (max-width: 880px) {
