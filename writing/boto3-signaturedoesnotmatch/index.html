@@ -36,6 +36,7 @@
   "headline": "boto3 says SignatureDoesNotMatch, but your keys are fine",
   "description": "boto3 1.36 changed how it uploads files, and some S3-compatible storage answers with SignatureDoesNotMatch. What really breaks, and the two-line fix.",
   "datePublished": "2026-12-24",
+  "dateModified": "2027-01-01",
   "url": "https://nikhilshugar.github.io/writing/boto3-signaturedoesnotmatch/",
   "mainEntityOfPage": "https://nikhilshugar.github.io/writing/boto3-signaturedoesnotmatch/",
   "image": "https://nikhilshugar.github.io/assets/og.jpg",
@@ -131,7 +132,7 @@ AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
 <p>Two things before you paste it everywhere:</p>
 <ol>
 <li><strong>Don&rsquo;t do this for real AWS S3.</strong> AWS supports these checksums, and they protect your data. Those environment variables apply to every S3 client in the process, including the ones talking to AWS.</li>
-<li><strong>Check whether you still need it.</strong> MinIO and Cloudflare R2 have fixed their side since, and Backblaze is reported to have done the same in July 2025. You are most likely to hit this today on self-hosted storage or an older version.</li>
+<li><strong>Check whether you still need it.</strong> MinIO and Cloudflare R2 have fixed their side since, and Backblaze is reported to have done the same in July 2025. Others are still affected. <a href="https://techdocs.akamai.com/cloud-computing/docs/aws-cli-sdks-support-details">Akamai’s docs</a> list SignatureDoesNotMatch as a known problem with newer boto3, and <a href="https://storj.dev/dcs/api/s3/s3-compatibility">Storj’s</a> say only boto3 up to 1.35.99 works normally. Older self-hosted versions can have it too.</li>
 </ol>
 <h2 id="other-quirks">Checksums are only the first quirk</h2>
 <p>Once I started looking at S3-compatible providers, I kept finding small differences like this.</p>
@@ -164,17 +165,19 @@ Settings:
 </code></pre>
 <p>Now the same failure ends like this:</p>
 <pre tabindex="0"><code>botocore.exceptions.ClientError: An error occurred (SignatureDoesNotMatch) ...
-s3quirks: This provider likely rejects the checksum headers boto3 &gt;= 1.36 sends by default.
+s3quirks: This provider may reject the checksum headers boto3 &gt;= 1.36 sends by default. Some providers and older self-hosted versions do; several have since fixed it.
 s3quirks: Fix: create the client with s3quirks.client(...), or pass
 s3quirks: Config(request_checksum_calculation=&quot;when_required&quot;, response_checksum_validation=&quot;when_required&quot;).
+s3quirks: Check: s3quirks probe shows whether this provider still needs when_required.
 </code></pre>
 <p>It is still the same exception, so your error handling doesn&rsquo;t change. It just tells you where to look.</p>
+<p>It works with Django, pandas and the AWS CLI too. The README has a short example for each.</p>
 <h2 id="limits">What it does not do</h2>
 <p>I would rather tell you the limits than have you find them.</p>
 <ul>
 <li><strong>It never touches AWS.</strong> If the endpoint belongs to AWS, in any region or partition, you get plain boto3.</li>
-<li><strong>It has a real tradeoff.</strong> For other providers it turns the default checksums off, because that is the setting that works everywhere. If your provider supports them, turn them back on. Your own config always wins.</li>
-<li><strong>It is version 0.1.</strong> It knows AWS and six other providers, and every documented setting links to the official docs. Where the docs say nothing about checksums, it uses the safe fallback and says so.</li>
+<li><strong>It has a real tradeoff.</strong> For most other providers it turns the default checksums off, because that is the setting most likely to work. If your provider supports them, turn them back on. Your own config always wins.</li>
+<li><strong>It is still early.</strong> This is version 0.2. It knows AWS and 13 other providers, and every documented setting links to the official docs. Where the docs say nothing about checksums, it uses the safe fallback and says so.</li>
 <li><strong>It has an off switch.</strong> Set <code>S3QUIRKS_DISABLE=1</code> and it does nothing.</li>
 </ul>
 <p>You also don&rsquo;t have to trust my table. There is a command that tests your own provider:</p>
